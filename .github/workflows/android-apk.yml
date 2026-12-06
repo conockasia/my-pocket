@@ -1,0 +1,58 @@
+name: Build My Pocket Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'my-pocket-source-fixed.zip'
+      - '.github/workflows/android-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract project archive
+        run: |
+          mkdir -p source
+          unzip -q my-pocket-source-fixed.zip -d source
+          echo "Archive extracted. Top-level contents:"
+          find source -maxdepth 3 -type f | head -200
+
+      - name: Build debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          WRAPPER="$(find source -type f -name gradlew -print -quit)"
+          if [ -z "$WRAPPER" ]; then
+            echo "::error::No Gradle wrapper (gradlew) was found in the uploaded ZIP."
+            echo "The archive may be a web-only project or may be missing its Android build files."
+            echo "Gradle build files found:"
+            find source -type f \( -name 'settings.gradle' -o -name 'settings.gradle.kts' -o -name 'build.gradle' -o -name 'build.gradle.kts' -o -name 'package.json' \) -print
+            exit 1
+          fi
+          PROJECT_DIR="$(dirname "$WRAPPER")"
+          chmod +x "$WRAPPER"
+          cd "$PROJECT_DIR"
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-pocket-debug-apk
+          path: |
+            source/**/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 14
