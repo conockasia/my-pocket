@@ -53,6 +53,13 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US" \
               -keyalg RSA -keysize 2048 -validity 10000
           fi
+          # Java 17 is already provisioned by setup-java; remove the optional
+          # Foojay toolchain resolver plugin to avoid plugin portal resolution failures.
+          if [ -f "$PROJECT_DIR/settings.gradle.kts" ]; then
+            sed -i '/foojay-resolver-convention/d' "$PROJECT_DIR/settings.gradle.kts"
+          elif [ -f "$PROJECT_DIR/settings.gradle" ]; then
+            sed -i '/foojay-resolver-convention/d' "$PROJECT_DIR/settings.gradle"
+          fi
           cd "$PROJECT_DIR"
           ./gradlew --no-daemon assembleDebug
 
