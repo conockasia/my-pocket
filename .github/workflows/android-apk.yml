@@ -45,10 +45,10 @@ jobs:
           fi
           PROJECT_DIR="$(dirname "$WRAPPER")"
           chmod +x "$WRAPPER"
-          # Create the standard Android debug keystore if the source archive omitted it.
-          if [ ! -f "$PROJECT_DIR/../debug.keystore" ]; then
+          # The app signing config expects debug.keystore inside the Gradle project directory.
+          if [ ! -f "$PROJECT_DIR/debug.keystore" ]; then
             keytool -genkeypair -v \
-              -keystore "$PROJECT_DIR/../debug.keystore" \
+              -keystore "$PROJECT_DIR/debug.keystore" \
               -storepass android -alias androiddebugkey -keypass android \
               -dname "CN=Android Debug,O=Android,C=US" \
               -keyalg RSA -keysize 2048 -validity 10000
